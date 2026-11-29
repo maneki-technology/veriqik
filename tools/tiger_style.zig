@@ -90,8 +90,8 @@ fn check_zig_file(
     const source = try read_source(allocator, io, directory, path);
     var violations = check_text(source, path);
 
-    const source_z = try allocator.dupeZ(u8, source);
-    var tree = try std.zig.Ast.parse(allocator, source_z, .zig);
+    const source_z = try allocator.dupeSentinel(u8, source, 0);
+    var tree = try std.zig.Ast.parse(allocator, source_z, .{});
     defer tree.deinit(allocator);
     if (tree.errors.len == 0) violations += try check_ast(allocator, &tree, path);
     return violations;
@@ -150,15 +150,15 @@ fn check_ast(
     @memset(attached_prototypes, false);
 
     for (0..node_count) |node_number| {
-        const node: std.zig.Ast.Node.Index = @enumFromInt(node_number);
+        const node: std.zig.Ast.Node.Index = @fromBackingInt(@intCast(node_number));
         if (tree.nodeTag(node) != .fn_decl) continue;
         const prototype, _ = tree.nodeData(node).node_and_node;
-        attached_prototypes[@intFromEnum(prototype)] = true;
+        attached_prototypes[@backingInt(prototype)] = true;
     }
 
     var violations: usize = 0;
     for (0..node_count) |node_number| {
-        const node: std.zig.Ast.Node.Index = @enumFromInt(node_number);
+        const node: std.zig.Ast.Node.Index = @fromBackingInt(@intCast(node_number));
         violations += check_node(tree, path, node, attached_prototypes);
     }
     return violations;
@@ -174,7 +174,7 @@ fn check_node(
     if (tree.nodeTag(node) == .fn_decl) {
         violations += check_function(tree, path, node);
     } else if (is_function_prototype(tree.nodeTag(node)) and
-        !attached_prototypes[@intFromEnum(node)])
+        !attached_prototypes[@backingInt(node)])
     {
         violations += check_function_prototype(tree, path, node);
     }

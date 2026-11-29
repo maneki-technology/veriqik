@@ -7,11 +7,11 @@ pub const SymbolId = enum(u16) {
     _,
 
     pub fn from_int(value: u16) SymbolId {
-        return @enumFromInt(value);
+        return @fromBackingInt(@intCast(value));
     }
 
     pub fn to_int(self: SymbolId) u16 {
-        return @intFromEnum(self);
+        return @backingInt(self);
     }
 };
 

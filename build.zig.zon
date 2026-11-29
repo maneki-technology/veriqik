@@ -2,7 +2,7 @@
     .name = .veriqik,
     .version = "0.0.1",
     .fingerprint = 0xb4bdc5f9e0f8a30f,
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.0",
     .dependencies = .{},
     .paths = .{
         ".githooks",

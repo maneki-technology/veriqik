@@ -25,7 +25,7 @@ pub fn build(b: *std.Build) void {
 
     const run_command = b.addRunArtifact(executable);
     run_command.step.dependOn(b.getInstallStep());
-    if (b.args) |args| run_command.addArgs(args);
+    run_command.addPassthruArgs();
 
     const run_step = b.step("run", "Run Veriqik");
     run_step.dependOn(&run_command.step);
@@ -39,7 +39,7 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&run_module_tests.step);
 
     const check_formatting = b.addFmt(.{
-        .paths = &.{ "build.zig", "build.zig.zon", "src", "tools" },
+        .paths = &.{ b.path("build.zig"), b.path("build.zig.zon"), b.path("src"), b.path("tools") },
         .check = true,
     });
 

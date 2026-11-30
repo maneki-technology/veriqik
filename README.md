@@ -18,7 +18,6 @@ type Team {
 }
 
 type Project {
-  relation workspace[1..1]: Workspace
   relation reader: User | Team#member
   relation banned: User
 

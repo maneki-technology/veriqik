@@ -50,17 +50,18 @@ type Tool {
 
   // People who may use the tool themselves.
   relation user:
-    User with (u in workspace.members) & expiration? |
+    User with (u in workspace.member) & expiration? |
     Team#member with expiration?
 
   // Agents the tool may be called by at all.
-  relation agent: Agent with (a in workspace.agents)
+  relation agent: Agent with (a in workspace.agent)
 
   // Short-lived grants for an agent acting for a person. The write constraint
-  // rejects a grant unless the person may use the tool and the agent is allowed
-  // on it, so a grant can never exceed either of them.
+  // rejects a grant unless the person is a user of the tool and the agent is
+  // approved on it, so a grant can never exceed either of them. Write
+  // constraints refer to relations only, never to permissions.
   relation delegate:
-    Delegation with (d.principal in use) & (d.agent in callers) & expiration & from_agent_network
+    Delegation with (d.principal in user) & (d.agent in agent) & expiration & from_agent_network
 
   relation banned: User | Agent
 
@@ -76,11 +77,11 @@ type Document {
   relation workspace[1..1]: Workspace
 
   relation reader:
-    User with (u in workspace.members) & expiration? |
+    User with (u in workspace.member) & expiration? |
     Team#member with expiration?
 
   relation delegate_reader:
-    Delegation with (d.principal in read) & expiration
+    Delegation with (d.principal in reader) & expiration
 
   relation banned: User
 

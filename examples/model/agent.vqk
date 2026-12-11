@@ -1,0 +1,95 @@
+// Agent tool access: can agent A, acting for user U, call tool T on resource R?
+//
+// Every agent request is made through a Delegation (one agent acting for one
+// person). The tool gateway checks the delegation, never the agent alone, so the
+// answer is always bounded by both the agent's and the person's access.
+
+type User {}
+
+type Team {
+  relation member: User with expiration?
+  permission members = member
+}
+
+type Workspace {
+  relation member: User | Team#member with expiration?
+  relation admin: User with (u in member)
+
+  // Agents approved for use in this workspace.
+  relation agent: Agent with expiration?
+
+  relation banned: User | Agent
+
+  permission members = member - banned
+  permission admins = admin - banned
+  permission agents = agent - banned
+}
+
+// A deployed agent, e.g. a support assistant or a coding agent.
+type Agent {
+  relation owner: User | Team#member
+  relation allowed_networks: Network // where the agent runtime is allowed to run
+}
+
+// One agent acting for one person. A delegation never outlives its grants:
+// every grant to a delegation below requires an expiration.
+type Delegation {
+  relation principal[1..1]: User
+  relation agent[1..1]: Agent
+}
+
+condition from_agent_network(source_ip: IpAddress) {
+  self.agent.allowed_networks.any(
+    network,
+    network.contains(source_ip)
+  )
+}
+
+type Tool {
+  relation workspace[1..1]: Workspace
+
+  // People who may use the tool themselves.
+  relation user:
+    User with (u in workspace.member) & expiration? |
+    Team#member with expiration?
+
+  // Agents the tool may be called by at all.
+  relation agent: Agent with (a in workspace.agent)
+
+  // Short-lived grants for an agent acting for a person. The write constraint
+  // rejects a grant unless the person is a user of the tool and the agent is
+  // approved on it, so a grant can never exceed either of them. Write
+  // constraints refer to relations only, never to permissions.
+  relation delegate:
+    Delegation with (d.principal in user) & (d.agent in agent) & expiration & from_agent_network
+
+  relation banned: User | Agent
+
+  permission use = ((user | workspace.admins) & workspace.members) - banned
+  permission callers = agent - banned
+  permission call = delegate
+}
+
+// A resource a tool acts on, e.g. a customer record or a document used for
+// retrieval. Listing the documents a delegation can read is the same query that
+// pre-filters retrieval results before they reach the agent.
+type Document {
+  relation workspace[1..1]: Workspace
+
+  relation reader:
+    User with (u in workspace.member) & expiration? |
+    Team#member with expiration?
+
+  relation delegate_reader:
+    Delegation with (d.principal in reader) & expiration
+
+  relation banned: User
+
+  permission read = (reader | workspace.admins) - banned
+  permission agent_read = delegate_reader
+}
+
+// The gateway answers "can agent A, acting for U, call tool T on document R" with
+// two checks against the same delegation D:
+//   Tool:T#call@Delegation:D
+//   Document:R#agent_read@Delegation:D

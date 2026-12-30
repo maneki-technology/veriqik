@@ -8,6 +8,7 @@ Each rule names its source:
 - **[lexer]** `src/model/lexer.zig`
 - **[parser]** `src/model/parser.zig`
 - **[limits]** `src/model/limits.zig`
+- **[symbol]** `src/model/symbol.zig`
 - **[example]** `examples/model/project.vqk`
 - **[design]** a design rule the project has settled that the code doesn't show yet
 
@@ -23,7 +24,7 @@ only is the shape the example uses; the parser does not check it yet. Open decis
   is otherwise ignored.
 - A comment starts with `//` and runs to the end of the line. There are no block comments.
 
-### 1.2 Identifiers [lexer] [limits]
+### 1.2 Identifiers [lexer] [limits] [symbol]
 
 ```
 identifier = ( letter | "_" ) { letter | digit | "_" } ;
@@ -185,11 +186,13 @@ What an expired tuple does, and whether it is ever removed, is **D9**.
 
 A model over a count limit is rejected. A syntax error is reported ahead of a count limit.
 
-## 4. Errors [parser]
+## 4. Errors [parser] [symbol]
 
-`SourceTooLarge`, `TooManyTypes`, `TooManyConditions`, `TooManyRelations`, `TooManyParameters`,
-`IllegalCharacter`, `UnexpectedToken`, `ReservedKeyword` (any `permission` today),
-`CardinalityOverflow`.
+- [parser] `SourceTooLarge`, `TooManyTypes`, `TooManyConditions`, `TooManyRelations`,
+  `TooManyParameters`, `IllegalCharacter`, `UnexpectedToken`, `ReservedKeyword` (any
+  `permission` today), `CardinalityOverflow`.
+- [symbol] `TooManySymbols` (more distinct identifiers than the limit) and `IdentifierTooLong`
+  (an identifier over the byte limit), raised when an identifier is interned.
 
 Errors carry no position yet.
 

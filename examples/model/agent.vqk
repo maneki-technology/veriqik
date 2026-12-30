@@ -12,7 +12,8 @@ type Team {
 }
 
 type Workspace {
-  relation member: User | Team#member with expiration?
+  relation member: User with expiration?
+  relation team: Team with expiration?
   relation admin: User with (u in member)
 
   // Agents approved for use in this workspace.
@@ -20,7 +21,7 @@ type Workspace {
 
   relation banned: User | Agent
 
-  permission members = member - banned
+  permission members = (member | team.members) - banned
   permission admins = admin - banned
   permission agents = agent - banned
 }

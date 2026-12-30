@@ -29,7 +29,6 @@ type Workspace {
 // A deployed agent, e.g. a support assistant or a coding agent.
 type Agent {
   relation owner: User | Team#member
-  relation allowed_networks: Network // where the agent runtime is allowed to run
 }
 
 // One agent acting for one person. A delegation never outlives its grants:
@@ -37,13 +36,6 @@ type Agent {
 type Delegation {
   relation principal[1..1]: User
   relation agent[1..1]: Agent
-}
-
-condition from_agent_network(source_ip: IpAddress) {
-  self.agent.allowed_networks.any(
-    network,
-    network.contains(source_ip)
-  )
 }
 
 type Tool {
@@ -62,7 +54,7 @@ type Tool {
   // approved on it, so a grant can never exceed either of them. Write
   // constraints refer to relations only, never to permissions.
   relation delegate:
-    Delegation with (d.principal in user) & (d.agent in agent) & expiration & from_agent_network
+    Delegation with (d.principal in user) & (d.agent in agent) & expiration
 
   relation banned: User | Agent
 
